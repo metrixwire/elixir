@@ -64,7 +64,7 @@ All options live under `config :metrixwire, ...` and fall back to environment va
 ```elixir
 config :metrixwire,
   api_key: "mw_...",                       # required (falls back to METRIXWIRE_KEY)
-  endpoint: "http://localhost:3000/ingest", # default (a base URL is accepted; /ingest is appended)
+  endpoint: "https://metrixwire.com/ingest", # default (a base URL is accepted; /ingest is appended)
   flush_interval_ms: 5000,                  # how often batches are sent
   enabled: true,                            # set false to disable (or METRIXWIRE_ENABLED=false)
   timeout_ms: 3000,                         # send timeout (short, non-blocking)

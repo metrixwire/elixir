@@ -9,7 +9,7 @@ defmodule MetrixWire.Config do
   telemetry event reads config).
   """
 
-  @default_endpoint "http://localhost:3000/ingest"
+  @default_endpoint "https://metrixwire.com/ingest"
   @default_flush_interval_ms 5000
   @default_timeout_ms 3000
   @default_max_batch 20
