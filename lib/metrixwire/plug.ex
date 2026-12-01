@@ -80,7 +80,11 @@ defmodule MetrixWire.Plug do
   end
 
   defp maybe_error_status(trace, status) when is_integer(status) and status >= 500 do
-    %{trace | status: "error"}
+    %{Trace.put_meta(trace, "statusCode", status) | status: "error"}
+  end
+
+  defp maybe_error_status(trace, status) when is_integer(status) and status > 0 do
+    Trace.put_meta(trace, "statusCode", status)
   end
 
   defp maybe_error_status(trace, _status), do: trace

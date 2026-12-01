@@ -172,18 +172,27 @@ defmodule MetrixWire.Telemetry do
     end
   end
 
-  # Router-level exception → mark the trace as an error, then finalize + enqueue
-  # (the request process is about to unwind, so we close the trace here).
+  # Router-level exception → finalize + enqueue (the request process is about to
+  # unwind, so we close the trace here). Phoenix renders it with the status its
+  # Plug.Exception implementation gives: a 4xx (no route, Ecto.NoResultsError)
+  # is a client error, not a failure — only a 5xx records the exception.
   defp do_handle([:phoenix, :router_dispatch, :exception], _measurements, metadata, _config) do
     case Context.current() do
       %Trace{} = trace ->
         error = metadata[:reason] || metadata[:error] || metadata[:exception]
         stack = metadata[:stacktrace]
+        status = plug_exception_status(error)
 
         trace =
-          trace
-          |> Trace.capture_exception(error, stack)
-          |> Trace.finalize()
+          if status < 500 do
+            maybe_error_status(trace, status)
+          else
+            trace
+            |> Trace.put_meta("statusCode", status)
+            |> Trace.capture_exception(error, stack)
+          end
+
+        trace = Trace.finalize(trace)
 
         MetrixWire.enqueue(trace)
         Context.clear()
@@ -285,8 +294,24 @@ defmodule MetrixWire.Telemetry do
 
   # ── helpers ─────────────────────────────────────────────────────────────────
 
+  # Plug.Exception.status/1 without a compile-time :plug dependency; 500 for
+  # anything that isn't an exception with a status.
+  defp plug_exception_status(error) do
+    if is_exception(error) and Code.ensure_loaded?(Plug.Exception) do
+      apply(Plug.Exception, :status, [error])
+    else
+      500
+    end
+  rescue
+    _ -> 500
+  end
+
   defp maybe_error_status(trace, status) when is_integer(status) and status >= 500 do
-    %{trace | status: "error"}
+    %{Trace.put_meta(trace, "statusCode", status) | status: "error"}
+  end
+
+  defp maybe_error_status(trace, status) when is_integer(status) and status > 0 do
+    Trace.put_meta(trace, "statusCode", status)
   end
 
   defp maybe_error_status(trace, _status), do: trace
