@@ -1,7 +1,7 @@
 defmodule MetrixWire.MixProject do
   use Mix.Project
 
-  @version "1.2.1"
+  @version "1.4.2"
   @source_url "https://github.com/metrixwire/elixir"
 
   def project do
