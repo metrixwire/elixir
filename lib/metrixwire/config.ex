@@ -2,7 +2,7 @@ defmodule MetrixWire.Config do
   @moduledoc """
   Resolved configuration. Built once at application boot from `config :metrixwire,
   ...` merged with ENV fallbacks (`METRIXWIRE_KEY`, `METRIXWIRE_ENDPOINT`,
-  `METRIXWIRE_ENABLED`). Nothing here throws — bad input degrades to a sensible
+  `METRIXWIRE_ENABLED`, `METRIXWIRE_ENVIRONMENT`, `METRIXWIRE_VISITOR`). Nothing here throws — bad input degrades to a sensible
   default so instrumentation never breaks the host app.
 
   Held in `:persistent_term` for lock-free, low-cost reads from the hot path (every
@@ -22,6 +22,8 @@ defmodule MetrixWire.Config do
             timeout_ms: @default_timeout_ms,
             max_batch: @default_max_batch,
             capture_source: true,
+            environment: "",
+            visitor: true,
             enabled: false
 
   @type t :: %__MODULE__{}
@@ -49,6 +51,9 @@ defmodule MetrixWire.Config do
       timeout_ms: to_i(fetch(app, :timeout_ms, nil), @default_timeout_ms),
       max_batch: to_i(fetch(app, :max_batch, nil), @default_max_batch),
       capture_source: fetch(app, :capture_source, true) != false,
+      # Free-form label for where this app runs (production, staging, ...).
+      environment: app |> fetch(:environment, env("METRIXWIRE_ENVIRONMENT")) |> to_s() |> String.trim() |> String.slice(0, 64),
+      visitor: visitor_enabled(app),
       # No key ⇒ disabled mode (never throw). Matches the other SDKs.
       enabled: enabled_opt and api_key != ""
     }
@@ -104,6 +109,13 @@ defmodule MetrixWire.Config do
     case env("METRIXWIRE_ENABLED") do
       nil -> true
       raw -> String.downcase(String.trim(raw)) not in ~w(false 0 no off)
+    end
+  end
+
+  defp visitor_enabled(app) do
+    case Keyword.fetch(app, :visitor) do
+      {:ok, v} -> truthy(v)
+      :error -> String.downcase(String.trim(env("METRIXWIRE_VISITOR") || "")) not in ~w(false 0 no off)
     end
   end
 

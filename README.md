@@ -72,7 +72,7 @@ config :metrixwire,
   capture_source: true                      # capture the file:line a span originated from
 ```
 
-Environment variables: `METRIXWIRE_KEY`, `METRIXWIRE_ENDPOINT`, `METRIXWIRE_ENABLED`. With no API key the SDK boots in **disabled mode** (logs a warning, attaches nothing) instead of raising.
+Environment variables: `METRIXWIRE_KEY` (required), `METRIXWIRE_ENABLED`, `METRIXWIRE_ENVIRONMENT` (a label such as `production` or `staging`), `METRIXWIRE_VISITOR=off` (stop forwarding visitor details) and, for a self-hosted instance only, `METRIXWIRE_ENDPOINT`. With no API key the SDK boots in **disabled mode** (logs a warning, attaches nothing) instead of raising.
 
 ## Non-blocking behavior
 

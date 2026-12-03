@@ -25,7 +25,7 @@ defmodule MetrixWire.Plug do
       method = Map.get(conn, :method, "GET")
       path = request_path(conn)
       route = "#{method} #{path}"
-      Context.put(Trace.new(route, method))
+      Context.put(route |> Trace.new(method) |> MetrixWire.Visitor.attach(conn))
 
       register_before_send(conn, fn conn ->
         finish(conn)

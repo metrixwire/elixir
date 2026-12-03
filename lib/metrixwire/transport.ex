@@ -116,10 +116,13 @@ defmodule MetrixWire.Transport do
   defp send_batch_sync([], _config), do: :ok
   defp send_batch_sync(batch, config), do: post(batch, config)
 
+  defp envelope(batch, %Config{environment: env}) when is_binary(env) and env != "", do: %{"traces" => batch, "environment" => env}
+  defp envelope(batch, _config), do: %{"traces" => batch}
+
   defp post(batch, %Config{} = config) do
     with true <- config.enabled,
          true <- config.api_key != "",
-         {:ok, body} <- encode(%{"traces" => batch}) do
+         {:ok, body} <- encode(envelope(batch, config)) do
       url = String.to_charlist(config.endpoint)
 
       headers = [

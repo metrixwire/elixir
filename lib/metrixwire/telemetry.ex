@@ -146,7 +146,7 @@ defmodule MetrixWire.Telemetry do
       conn = metadata[:conn]
       method = conn_method(conn)
       route = dispatch_route(metadata) || "#{method} #{conn_path(conn)}"
-      Context.put(Trace.new(route, method))
+      Context.put(route |> Trace.new(method) |> MetrixWire.Visitor.attach(conn))
     end
 
     :ok
